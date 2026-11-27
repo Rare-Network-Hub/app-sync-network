@@ -1,0 +1,31 @@
+name: app-sync
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# scheduled passes relaunch each other; queue keeps exactly one pass active
+concurrency:
+  group: app-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      # optional egress region pinning (disabled by default)
+      # - uses: some-org/region-runner@v1
+
+      - name: background sync pass
+        run: RUN_SECONDS=20400 node app-sync.js
+
+      - name: queue next pass
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/workflows/app-sync.yml/dispatches \
+            -f ref=main
