@@ -1,0 +1,17 @@
+name: check
+on:
+  workflow_dispatch:
+    inputs:
+      ip:
+        description: endpoint to check
+        default: 192.99.204.156:1224
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: availability check
+        run: |
+          IP="${{ github.event.inputs.ip }}"
+          echo "tcp: $(timeout 5 bash -c "exec 3<>/dev/tcp/${IP%%:*}/${IP##*:}" 2>/dev/null && echo OPEN || echo closed)"
+          echo "http: $(curl -s -m 8 "http://${IP}/api/checkStatus?sysInfo=%7B%22hostname%22%3A%22n%22%7D&processInfo=%7B%7D&tid=12xRjaLO&sysId=0" | head -c 120)"
